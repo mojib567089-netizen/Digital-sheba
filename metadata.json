@@ -1,0 +1,10 @@
+{
+  "name": "Sahaj Digital Sheba",
+  "description": "বাংলাদেশের অন্যতম সহজ ও দ্রুততম ডিজিটাল সেবা প্ল্যাটফর্ম—এখন এনআইডি, জন্ম নিবন্ধন, টিআইএন, বিএমইটি, নগদ/বিকাশ ক্যালকুলেটর ও ভূমি উন্নয়ন করসহ সকল সেবা একসাথে!",
+  "requestFramePermissions": [
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
