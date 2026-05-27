@@ -1,0 +1,123 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions for zero-trust security validation
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && 
+             request.auth.token.email == 'riyamost75@gmail.com' && 
+             request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 1. Citizen Profiles (/users/{userId})
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      
+      allow create: if isOwner(userId) && 
+                    isValidCitizenProfile(request.resource.data) &&
+                    request.resource.data.isRegistered == true;
+                    
+      allow update: if (isOwner(userId) || isAdmin()) && 
+                    isValidCitizenProfile(request.resource.data) &&
+                    request.resource.data.nidNo == resource.data.nidNo; // NID is immutable
+                    
+      allow delete: if isAdmin();
+    }
+
+    function isValidCitizenProfile(data) {
+      return data.fullNameBn is string && data.fullNameBn.size() > 0 && data.fullNameBn.size() <= 120 &&
+             data.nidNo is string && (data.nidNo.size() == 10 || data.nidNo.size() == 13 || data.nidNo.size() == 17) &&
+             data.phone is string && data.phone.size() == 11 &&
+             data.pinNo is string && data.pinNo.size() >= 4 && data.pinNo.size() <= 20;
+    }
+
+    // 2. Verified NID Card Official Catalog Repository (/nid_cards/{nidNo})
+    match /nid_cards/{nidNo} {
+      // Allow any registered/logged-in user to read cards for verification matching
+      allow read: if isSignedIn();
+      
+      // Only administrators can append NID cards to the government registry or change official records
+      allow create, update: if isAdmin() && isValidNIDCardRecord(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    function isValidNIDCardRecord(data) {
+      return data.nidNo is string && (data.nidNo.size() == 10 || data.nidNo.size() == 13 || data.nidNo.size() == 17) &&
+             data.pinNo is string && data.pinNo.size() >= 4 && data.pinNo.size() <= 20 &&
+             data.fullNameBn is string && data.fullNameBn.size() > 0 && data.fullNameBn.size() <= 120;
+    }
+
+    // 3. Citizen Document & Service Orders (/orders/{orderId})
+    match /orders/{orderId} {
+      // Owners can view their own orders; Admins can view all orders
+      allow get: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      
+      // Citizens can create an order with status 'পেন্ডিং (Pending)'
+      allow create: if isSignedIn() && 
+                    isValidShebaOrder(request.resource.data) &&
+                    request.resource.data.userId == request.auth.uid &&
+                    request.resource.data.status == 'পেন্ডিং (Pending)';
+                    
+      // Updates can be structured:
+      // (a) Admin can change status or add system update arrays
+      // (b) User can cancel order or update payment details
+      allow update: if isSignedIn() && 
+                    isValidShebaOrder(request.resource.data) && (
+                      isAdmin() || (
+                        resource.data.userId == request.auth.uid && 
+                        request.resource.data.userId == resource.data.userId &&
+                        request.resource.data.id == resource.data.id &&
+                        request.resource.data.status == resource.data.status // User cannot self-approve status!
+                      )
+                    );
+                    
+      allow delete: if isAdmin();
+    }
+
+    function isValidShebaOrder(data) {
+      return data.id is string && data.id.size() <= 64 &&
+             data.serviceId is string && data.serviceId.size() <= 64 &&
+             data.title is string && data.title.size() <= 150 &&
+             data.status is string && data.status.size() <= 100 &&
+             data.trxId is string && data.trxId.size() <= 80 &&
+             data.userId is string && data.userId.size() <= 128;
+    }
+
+    // 4. Global configurations (/system_config/{configId})
+    match /system_config/{configId} {
+      allow read: if true; // Publicly accessible notice state
+      allow write: if isAdmin() && isValidGlobalConfig(request.resource.data);
+    }
+
+    function isValidGlobalConfig(data) {
+      return data.helpline is string && data.helpline.size() <= 40 &&
+             data.tickerNotice is string && data.tickerNotice.size() <= 1500 &&
+             data.showTicker is bool &&
+             data.feeMultiplier is number &&
+             data.maintenanceMode is bool;
+    }
+
+  }
+}

@@ -5,6 +5,9 @@ import {
 } from 'lucide-react';
 import { servicesData, ServiceItem } from './data';
 import { getGlobalConfig, GlobalConfig } from './lib/citizenStore';
+import { auth, db } from './lib/firebase';
+import { onAuthStateChanged, signOut } from 'firebase/auth';
+import { doc, getDoc } from 'firebase/firestore';
 
 // Import our custom modular service components
 import { NidSearch, NidOrder, NidCorrection, NidPassword, SignCopy } from './components/NidServices';
@@ -73,6 +76,35 @@ export default function App() {
     return () => {
       window.removeEventListener('sheba_global_config_changed', handleConfigChange);
     };
+  }, []);
+
+  // Firebase Real-time Authentication Sync Hook
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      if (user) {
+        setIsAuthenticated(true);
+        // Seamlessly pull user profile from Firestore if registered
+        try {
+          const userDoc = await getDoc(doc(db, 'users', user.uid));
+          if (userDoc.exists()) {
+            const data = userDoc.data();
+            localStorage.setItem('sheba_citizen_profile', JSON.stringify(data));
+            localStorage.setItem('sheba_logged_in_user', JSON.stringify(data));
+            window.dispatchEvent(new Event('sheba_global_config_changed'));
+          }
+        } catch (err) {
+          console.error("Firebase Profile Sync Error:", err);
+        }
+      } else {
+        // If logged out from Firebase, clear local mock session
+        const localUser = localStorage.getItem('sheba_logged_in_user');
+        if (localUser && JSON.parse(localUser).nidNo !== '1111222233') { // Don't wipe guest demo
+          localStorage.removeItem('sheba_logged_in_user');
+          setIsAuthenticated(false);
+        }
+      }
+    });
+    return () => unsubscribe();
   }, []);
   
   // States for global floating general assistant helper

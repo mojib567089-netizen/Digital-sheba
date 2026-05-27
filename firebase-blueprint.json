@@ -1,0 +1,103 @@
+{
+  "entities": {
+    "CitizenProfile": {
+      "title": "CitizenProfile",
+      "description": "Registered profile data of an authenticated Bangladeshi citizen",
+      "type": "object",
+      "properties": {
+        "fullNameBn": { "type": "string", "description": "Full name in Bengali script" },
+        "fullNameEn": { "type": "string", "description": "Full name in English script" },
+        "fatherNameBn": { "type": "string", "description": "Father's name in Bengali" },
+        "motherNameBn": { "type": "string", "description": "Mother's name in Bengali" },
+        "dob": { "type": "string", "format": "date", "description": "Date of Birth (YYYY-MM-DD)" },
+        "bloodGroup": { "type": "string", "description": "Blood group identifier" },
+        "phone": { "type": "string", "description": "Verified active mobile number" },
+        "nidNo": { "type": "string", "description": "National ID unique number (10, 13, or 17 digits)" },
+        "pinNo": { "type": "string", "description": "Secret portal authorization pin code" },
+        "passportNo": { "type": "string", "description": "Citizen passport number" },
+        "tinNo": { "type": "string", "description": "Citizen tax identification number" },
+        "district": { "type": "string", "description": "District name" },
+        "upazila": { "type": "string", "description": "Upazila / Thana name" },
+        "postCode": { "type": "string", "description": "Postal index code" },
+        "holdingNo": { "type": "string", "description": "Holding street card reference" },
+        "khatianNo": { "type": "string", "description": "Registered land Khatian ledger ID" },
+        "signatureText": { "type": "string", "description": "Certified digital signature text" },
+        "photoUrl": { "type": "string", "description": "Avatar URL or base64 visual" },
+        "isRegistered": { "type": "boolean", "description": "Flag indicating registration maturity" }
+      },
+      "required": ["fullNameBn", "nidNo", "phone", "pinNo"]
+    },
+    "NIDCardRecord": {
+      "title": "NIDCardRecord",
+      "description": "An authentic official NID card record stored in the Sovereign Vault",
+      "type": "object",
+      "properties": {
+        "nidNo": { "type": "string", "description": "National ID unique number" },
+        "pinNo": { "type": "string", "description": "Authorization passkey" },
+        "fullNameBn": { "type": "string", "description": "Name in Bengali" },
+        "fullNameEn": { "type": "string", "description": "Name in English" },
+        "fatherNameBn": { "type": "string", "description": "Father's name" },
+        "motherNameBn": { "type": "string", "description": "Mother's name" },
+        "dob": { "type": "string", "description": "Birth Date" },
+        "bloodGroup": { "type": "string", "description": "Blood Group" },
+        "district": { "type": "string", "description": "District" },
+        "upazila": { "type": "string", "description": "Upazila" },
+        "postCode": { "type": "string", "description": "Post Code" },
+        "photoUrl": { "type": "string", "description": "Voter image asset" },
+        "signatureText": { "type": "string", "description": "Official Signature" },
+        "phone": { "type": "string", "description": "Associated mobile" }
+      },
+      "required": ["nidNo", "pinNo", "fullNameBn"]
+    },
+    "ShebaOrder": {
+      "title": "ShebaOrder",
+      "description": "A citizen submission order/application for digital services Tracking ID",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Auto-generated Transaction or Token ID" },
+        "serviceId": { "type": "string", "description": "Identifier of the applied service" },
+        "title": { "type": "string", "description": "Title of applied document service" },
+        "status": { "type": "string", "description": "Present verification tracking status" },
+        "date": { "type": "string", "description": "Application date" },
+        "fees": { "type": "string", "description": "Paid processing fees reference" },
+        "trxId": { "type": "string", "description": "TrxID of pay slip" },
+        "details": { "type": "object", "description": "Custom key-value user input specific to service" },
+        "updates": { "type": "array", "description": "List of system state auditing log objects" }
+      },
+      "required": ["id", "serviceId", "title", "status", "trxId"]
+    },
+    "GlobalConfig": {
+      "title": "GlobalConfig",
+      "description": "Systemwide administrative control variable panel override",
+      "type": "object",
+      "properties": {
+        "helpline": { "type": "string" },
+        "tickerNotice": { "type": "string" },
+        "showTicker": { "type": "boolean" },
+        "feeMultiplier": { "type": "number" },
+        "maintenanceMode": { "type": "boolean" },
+        "adminPassword": { "type": "string" },
+        "lockedServiceIds": { "type": "array" }
+      },
+      "required": ["helpline", "tickerNotice", "showTicker", "feeMultiplier", "maintenanceMode"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "CitizenProfile",
+      "description": "Sovereign users registered records referenced by their Auth UID"
+    },
+    "/nid_cards/{nidNo}": {
+      "schema": "NIDCardRecord",
+      "description": "Registry of valid verifiable NID cards in the database catalog"
+    },
+    "/orders/{orderId}": {
+      "schema": "ShebaOrder",
+      "description": "Citizen orders and applications tracked nationally"
+    },
+    "/system_config/{configId}": {
+      "schema": "GlobalConfig",
+      "description": "National portal settings and admin overrides"
+    }
+  }
+}

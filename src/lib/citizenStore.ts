@@ -1,4 +1,6 @@
 import { BANGLADESH_DISTRICTS } from '../data';
+import { db, auth, handleFirestoreError, OperationType } from './firebase';
+import { doc, setDoc } from 'firebase/firestore';
 
 export interface CitizenProfile {
   fullNameBn: string;
@@ -56,6 +58,7 @@ export interface ShebaOrder {
   trxId: string;
   details: Record<string, any>;
   updates: Array<{ time: string; msg: string }>;
+  userId?: string;
 }
 
 export function getCitizenProfile(): CitizenProfile {
@@ -90,6 +93,13 @@ export function saveCitizenProfile(profile: CitizenProfile): void {
       signatureText: profile.signatureText,
       phone: profile.phone
     });
+
+    // Mirror asynchronously to Firebase Firestore users collection
+    if (auth.currentUser) {
+      const uid = auth.currentUser.uid;
+      setDoc(doc(db, 'users', uid), profile)
+        .catch(err => handleFirestoreError(err, OperationType.WRITE, `users/${uid}`));
+    }
   } catch (e) {
     console.error("Failed to save citizen profile", e);
   }
@@ -151,6 +161,12 @@ export function saveLocalNIDCard(card: NIDCardRecord): void {
       cards.push(card); // Add new
     }
     localStorage.setItem('sheba_nid_cards_catalog', JSON.stringify(cards));
+
+    // Mirror asynchronously to Firebase Firestore nid_cards catalog collection
+    if (auth.currentUser) {
+      setDoc(doc(db, 'nid_cards', card.nidNo), card)
+        .catch(err => handleFirestoreError(err, OperationType.WRITE, `nid_cards/${card.nidNo}`));
+    }
   } catch (e) {
     console.error("Failed and omitted saving local NID card", e);
   }
@@ -181,6 +197,16 @@ export function createShebaOrder(order: Omit<ShebaOrder, 'status' | 'updates'>):
     const orders = getShebaOrders();
     orders.unshift(newOrder); // Add to top
     localStorage.setItem('sheba_active_orders', JSON.stringify(orders));
+
+    // Mirror asynchronously to Firebase Firestore orders collection
+    if (auth.currentUser) {
+      const orderWithUser: ShebaOrder = {
+        ...newOrder,
+        userId: auth.currentUser.uid
+      };
+      setDoc(doc(db, 'orders', newOrder.id), orderWithUser)
+        .catch(err => handleFirestoreError(err, OperationType.WRITE, `orders/${newOrder.id}`));
+    }
   } catch (e) {
     console.error("Failed to save sheba order", e);
   }
@@ -228,6 +254,12 @@ export function getGlobalConfig(): GlobalConfig {
 export function saveGlobalConfig(config: GlobalConfig): void {
   try {
     localStorage.setItem('sheba_global_config', JSON.stringify(config));
+
+    // Mirror asynchronously to Firebase Firestore system settings config
+    if (auth.currentUser) {
+      setDoc(doc(db, 'system_config', 'settings'), config)
+        .catch(err => handleFirestoreError(err, OperationType.WRITE, 'system_config/settings'));
+    }
   } catch (e) {
     console.error("Failed to save global config", e);
   }
