@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Search, Shield, Phone, MessageSquare, ExternalLink, HelpCircle, 
-  ArrowLeft, Star, ThumbsUp, Send, RefreshCw, X, Radio, ArrowRight, ShieldCheck, Settings, AlertTriangle, Globe
+  ArrowLeft, Star, ThumbsUp, Send, RefreshCw, X, Radio, ArrowRight, ShieldCheck, Settings, AlertTriangle, Globe, Lock
 } from 'lucide-react';
 import { servicesData, ServiceItem } from './data';
 import { getGlobalConfig, GlobalConfig } from './lib/citizenStore';
@@ -44,16 +44,22 @@ export default function App() {
     const service = servicesData.find(s => s.id === id);
     if (!service) return;
 
-    if (!isAuthenticated) {
-      setPendingServiceId(id);
-      setShowAuthModal(true);
-      return;
-    }
-    
-    if (service.fee && service.fee > 0 && !paidServices.includes(id)) {
-      setPaymentServiceId(id);
-      setShowPaymentModal(true);
-      return;
+    // Determine premium status dynamically based on admin configuration (lockedServiceIds)
+    const lockedIds = config.lockedServiceIds || ['premium-agent'];
+    const isPremium = lockedIds.includes(id);
+
+    if (isPremium) {
+      if (!isAuthenticated) {
+        setPendingServiceId(id);
+        setShowAuthModal(true);
+        return;
+      }
+      
+      if (service.fee && service.fee > 0 && !paidServices.includes(id)) {
+        setPaymentServiceId(id);
+        setShowPaymentModal(true);
+        return;
+      }
     }
 
     setSelectedServiceId(id);
@@ -841,6 +847,7 @@ export default function App() {
               {filteredServices.map((service) => {
                 const styleIdx = service.iconIndex - 1;
                 const style = circleStyles[styleIdx] || circleStyles[0];
+                const isLocked = (config.lockedServiceIds || ['premium-agent']).includes(service.id);
                 return (
                   <div 
                     key={service.id}
@@ -849,11 +856,22 @@ export default function App() {
                   >
                     <div>
                       <div className="flex justify-between items-start mb-3">
-                        <div className={`w-14 h-14 rounded-full flex items-center justify-center shadow-lg ${style.bg} ${style.border}`}>
-                          {renderCircleGraphic(styleIdx)}
+                        <div className="relative">
+                          <div className={`w-14 h-14 rounded-full flex items-center justify-center shadow-lg ${style.bg} ${style.border}`}>
+                            {renderCircleGraphic(styleIdx)}
+                          </div>
+                          {isLocked && (
+                            <div className="absolute -top-1 -right-1 bg-amber-600 text-white rounded-full p-0.5 border-2 border-white shadow-sm z-20">
+                              <Lock className="w-3 h-3" />
+                            </div>
+                          )}
                         </div>
-                        <span className="text-[10px] bg-slate-100 text-slate-500 font-bold px-2 py-0.5 rounded-full flex items-center gap-0.5">
-                          ধাপ {service.iconIndex} <ArrowRight className="w-2.5 h-2.5" />
+                        <span className="text-[10px] bg-slate-100 text-slate-500 font-bold px-2 py-0.5 rounded-full flex items-center gap-0.5 animate-fade-in">
+                          {isLocked ? (
+                            <span className="text-amber-700 flex items-center gap-0.5 font-extrabold">🔒 প্রিমিয়াম</span>
+                          ) : (
+                            <span className="flex items-center gap-0.5">ধাপ {service.iconIndex} <ArrowRight className="w-2.5 h-2.5" /></span>
+                          )}
                         </span>
                       </div>
                       
@@ -978,6 +996,9 @@ export default function App() {
               <div className="inline-block bg-[#009639] text-white px-10 py-3 rounded-full shadow-lg shadow-emerald-700/30 border-4 border-white font-extrabold text-lg md:text-2xl uppercase tracking-wider">
                 এখন সব সার্ভিস একসাথে
               </div>
+              <p className="text-xs md:text-sm text-emerald-800 font-extrabold mt-2.5 animate-pulse bg-emerald-100/65 inline-block px-5 py-1.5 rounded-full border border-emerald-300">
+                ✨ সাধারণ সকল সেবা সম্পূর্ণ আনলক ও সবার জন্য ফ্রী! (শুধুমাত্র স্পেশাল প্রিমিয়াম প্যানেল বাদে)
+              </p>
             </div>
 
             {/* FLOWCHART DESKTOP CONNECTED NETWORK PLATFORM */}
@@ -1005,6 +1026,8 @@ export default function App() {
                       const style = circleStyles[serviceIdx];
                       if (!service) return null;
 
+                      const isLocked = (config.lockedServiceIds || ['premium-agent']).includes(service.id);
+
                       return (
                         <div 
                           key={service.id}
@@ -1012,8 +1035,15 @@ export default function App() {
                           className="flex flex-col items-center group cursor-pointer transition-all duration-300 select-none mx-auto w-44"
                         >
                           {/* Saturated pop-colored circular boundary bubble with thick outline border mimicking the original */}
-                          <div className={`w-24 h-24 rounded-full flex items-center justify-center shadow-lg transform transition-all duration-300 group-hover:scale-110 active:scale-95 ${style.bg} border-4 border-white shadow-emerald-950/10`}>
-                            {renderCircleGraphic(serviceIdx)}
+                          <div className="relative">
+                            <div className={`w-24 h-24 rounded-full flex items-center justify-center shadow-lg transform transition-all duration-300 group-hover:scale-110 active:scale-95 ${style.bg} border-4 border-white shadow-emerald-950/10`}>
+                              {renderCircleGraphic(serviceIdx)}
+                            </div>
+                            {isLocked && (
+                              <div className="absolute -top-1 -right-1 bg-amber-600 text-white rounded-full p-1.5 border-2 border-white shadow-md z-20 animate-bounce">
+                                <Lock className="w-3.5 h-3.5" />
+                              </div>
+                            )}
                           </div>
 
                           {/* Matching deep slate readable description labels under circle exactly styled as the image */}
@@ -1036,14 +1066,22 @@ export default function App() {
               <div className="block md:hidden grid grid-cols-2 gap-x-4 gap-y-8 max-w-md mx-auto relative z-10">
                 {servicesData.map((service, serviceIdx) => {
                   const style = circleStyles[serviceIdx] || circleStyles[0];
+                  const isLocked = (config.lockedServiceIds || ['premium-agent']).includes(service.id);
                   return (
                     <div 
                       key={service.id}
                       onClick={() => handleServiceClick(service.id)}
                       className="flex flex-col items-center bg-white/70 backdrop-blur-xs hover:bg-white rounded-2xl p-3 border border-slate-100 shadow-sm transition-all text-center cursor-pointer select-none"
                     >
-                      <div className={`w-20 h-20 rounded-full flex items-center justify-center shadow-md ${style.bg} border-4 border-white shadow-slate-300/30 mb-2.5`}>
-                        {renderCircleGraphic(serviceIdx)}
+                      <div className="relative">
+                        <div className={`w-20 h-20 rounded-full flex items-center justify-center shadow-md ${style.bg} border-4 border-white shadow-slate-300/30 mb-2.5`}>
+                          {renderCircleGraphic(serviceIdx)}
+                        </div>
+                        {isLocked && (
+                          <div className="absolute top-0 right-0 bg-amber-600 text-white rounded-full p-1 border-2 border-white shadow-sm z-20">
+                            <Lock className="w-2.5 h-2.5" />
+                          </div>
+                        )}
                       </div>
                       <h3 className="text-xs font-bold text-slate-900 leading-tight">
                         {service.titleBengali}

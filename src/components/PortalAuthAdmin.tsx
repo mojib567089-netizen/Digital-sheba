@@ -9,7 +9,7 @@ import {
   saveLocalNIDCard, getShebaOrders, createShebaOrder, CitizenProfile, ShebaOrder,
   getGlobalConfig, saveGlobalConfig, GlobalConfig, DEFAULT_CONFIG
 } from '../lib/citizenStore';
-import { BANGLADESH_DISTRICTS } from '../data';
+import { BANGLADESH_DISTRICTS, servicesData } from '../data';
 
 // A beautifully polished, complete login, registration, and administrative panel
 export default function PortalAuthAdmin({ initialTab = 'login' }: { initialTab?: 'login' | 'register' | 'admin' }) {
@@ -1409,10 +1409,96 @@ export default function PortalAuthAdmin({ initialTab = 'login' }: { initialTab?:
                       </div>
                     </div>
 
+                    {/* DYNAMIC SERVICE PREMIUM LOCK CONTROLLER */}
+                    <div className="bg-white border rounded-xl p-5 space-y-4 shadow-sm text-xs font-sans">
+                      <h4 className="text-xs font-black text-slate-800 border-b pb-2 flex items-center gap-1.5">
+                        <Lock className="w-4 h-4 text-amber-600" /> ২. সার্ভিস প্রিমিয়াম ও লক অ্যাক্সেস কন্ট্রোল
+                      </h4>
+                      <p className="text-[11px] text-slate-500 leading-relaxed">
+                        যেসব সেবা আপনি <strong>লক/প্রিমিয়াম</strong> রাখতে চান, সেগুলো নিচে টিক দিন। লক করা সেবাগুলোতে নাগরিক প্রবেশ করতে আইডি পাসওয়ার্ড দিয়ে লগইন এবং নির্ধারিত ফি প্রদান করতে হবে। আন-চেক করা সেবাগুলো সরাসরি সবার জন্য মুক্ত ও সম্পূর্ণ ফ্রি থাকবে।
+                      </p>
+                      
+                      <div className="flex gap-2">
+                        <button 
+                          type="button"
+                          onClick={() => {
+                            const allIds = servicesData.map(s => s.id);
+                            setSysConfig({ ...sysConfig, lockedServiceIds: allIds });
+                          }}
+                          className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10.5px] px-2.5 py-1 rounded font-bold transition cursor-pointer"
+                        >
+                          সবগুলো লক করুন 🔒
+                        </button>
+                        <button 
+                          type="button"
+                          onClick={() => {
+                            setSysConfig({ ...sysConfig, lockedServiceIds: [] });
+                          }}
+                          className="bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10.5px] px-2.5 py-1 rounded font-bold transition cursor-pointer"
+                        >
+                          সব আনলক (ফ্রি) করুন 🔓
+                        </button>
+                      </div>
+
+                      <div className="max-h-72 overflow-y-auto border rounded-lg p-3 space-y-2.5 bg-slate-50/50">
+                        {servicesData.map(service => {
+                          const currentLocked = sysConfig.lockedServiceIds || ['premium-agent'];
+                          const isLocked = currentLocked.includes(service.id);
+                          return (
+                            <label key={service.id} className="flex items-start gap-2.5 p-2 rounded hover:bg-white border border-transparent hover:border-slate-100 transition cursor-pointer select-none">
+                              <input 
+                                type="checkbox"
+                                checked={isLocked}
+                                onChange={e => {
+                                  let newLocked = [...currentLocked];
+                                  if (e.target.checked) {
+                                    if (!newLocked.includes(service.id)) {
+                                      newLocked.push(service.id);
+                                    }
+                                  } else {
+                                    newLocked = newLocked.filter(id => id !== service.id);
+                                  }
+                                  setSysConfig({ ...sysConfig, lockedServiceIds: newLocked });
+                                }}
+                                className="mt-0.5 w-3.5 h-3.5 rounded text-amber-600 accent-amber-600 cursor-pointer"
+                              />
+                              <div className="flex-1">
+                                <div className="flex justify-between items-center gap-1">
+                                  <span className="font-extrabold text-slate-800 text-[11px]">
+                                    {service.titleBengali}
+                                  </span>
+                                  <span className="text-[9.5px] font-mono text-slate-400 font-bold">
+                                    ID: {service.id}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-1.5 mt-0.5 text-[9.5px] text-slate-500">
+                                  <span>{service.titleEnglish}</span>
+                                  {service.fee && service.fee > 0 ? (
+                                    <span className="text-emerald-700 font-bold bg-emerald-50 px-1 py-0.25 rounded">
+                                      ফি: {Math.round(service.fee * (sysConfig.feeMultiplier || 1))} টাকা
+                                    </span>
+                                  ) : (
+                                    <span className="text-slate-400">কোন ফি নেই</span>
+                                  )}
+                                </div>
+                              </div>
+                            </label>
+                          );
+                        })}
+                      </div>
+
+                      <button 
+                        onClick={() => handleSaveConfig(sysConfig)}
+                        className="w-full bg-amber-600 hover:bg-amber-700 text-white font-extrabold py-2 px-4 rounded-lg shadow-md transition text-xs cursor-pointer"
+                      >
+                        লক সেটিংস আপডেট ও সংরক্ষণ করুন
+                      </button>
+                    </div>
+
                     {/* MANUALLY INJECT DIRECT APPLICATIONS FORM */}
                     <div className="bg-white border rounded-xl p-5 space-y-4 shadow-sm text-xs font-sans">
                       <h4 className="text-xs font-black text-slate-800 border-b pb-2 flex items-center gap-1.5">
-                        <Database className="w-4 h-4 text-[#009639]" /> ২. নতুন সেবার আবেদনপত্র সরাসরি জমা (Manual Order)
+                        <Database className="w-4 h-4 text-[#009639]" /> ৩. নতুন সেবার আবেদনপত্র সরাসরি জমা (Manual Order)
                       </h4>
 
                       <form onSubmit={handleAdminCreateOrderSubmit} className="space-y-3">
@@ -1512,7 +1598,7 @@ export default function PortalAuthAdmin({ initialTab = 'login' }: { initialTab?:
                   {/* DIRECTLY MANAGE/INJECT CITIZEN VOLT DATABASE */}
                   <div className="bg-white border rounded-xl p-5 space-y-4 shadow-sm text-xs font-sans">
                     <h4 className="text-xs font-black text-slate-800 border-b pb-2 flex items-center gap-1.5">
-                      <User className="w-4 h-4 text-amber-600" /> ৩. নতুন নাগরিক এনআইডি ভোটার রেকর্ড সরাসরি ডাটাবেজে ইনপুট (Add Citizen NID Profile)
+                      <User className="w-4 h-4 text-amber-600" /> ৪. নতুন নাগরিক এনআইডি ভোটার রেকর্ড সরাসরি ডাটাবেজে ইনপুট (Add Citizen NID Profile)
                     </h4>
 
                     <form onSubmit={handleAdminCreateCitizenSubmit} className="space-y-4">

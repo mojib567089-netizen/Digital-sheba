@@ -202,6 +202,7 @@ export interface GlobalConfig {
   feeMultiplier: number;
   maintenanceMode: boolean;
   adminPassword?: string;
+  lockedServiceIds?: string[];
 }
 
 export const DEFAULT_CONFIG: GlobalConfig = {
@@ -210,7 +211,8 @@ export const DEFAULT_CONFIG: GlobalConfig = {
   showTicker: true,
   feeMultiplier: 1.0,
   maintenanceMode: false,
-  adminPassword: "Samim0172"
+  adminPassword: "Samim0172",
+  lockedServiceIds: ["premium-agent"]
 };
 
 export function getGlobalConfig(): GlobalConfig {
