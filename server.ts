@@ -30,9 +30,55 @@ async function startServer() {
 
   app.use(express.json());
 
+  // Payment storage
+  interface PaymentSubmission {
+    id: string;
+    amount: number;
+    paymentMethod: string;
+    senderNum: string;
+    txnId: string;
+    timestamp: string;
+    status: 'pending' | 'approved' | 'rejected';
+  }
+  const submittedPayments: PaymentSubmission[] = [];
+
   // Health check endpoint
   app.get("/api/health", (req, res) => {
     res.json({ status: "ok" });
+  });
+
+  // API: Submit a payment
+  app.post("/api/submit-payment", (req, res) => {
+    const { amount, paymentMethod, senderNum, txnId } = req.body;
+    const newPayment: PaymentSubmission = {
+      id: `PAY_${Date.now()}`,
+      amount,
+      paymentMethod,
+      senderNum,
+      txnId,
+      timestamp: new Date().toISOString(),
+      status: 'pending'
+    };
+    submittedPayments.push(newPayment);
+    console.log("Payment submitted:", newPayment);
+    res.json({ success: true, paymentId: newPayment.id });
+  });
+
+  // API: Get all payments
+  app.get("/api/get-payments", (req, res) => {
+    res.json(submittedPayments);
+  });
+
+  // API: Approve a payment
+  app.post("/api/approve-payment", (req, res) => {
+    const { paymentId } = req.body;
+    const payment = submittedPayments.find(p => p.id === paymentId);
+    if (payment) {
+      payment.status = 'approved';
+      res.json({ success: true });
+    } else {
+      res.status(404).json({ success: false, message: "Payment not found" });
+    }
   });
 
   // Gemini API integration endpoint
@@ -99,6 +145,15 @@ Make your responses:
         text: "দুঃখিত, সার্ভারে একটি সমস্যা হয়েছে। দয়া করে কিছুক্ষণ পর আবার চেষ্টা করুন।" 
       });
     }
+  });
+
+  // Payment initiation simulation
+  app.post("/api/initiate-payment", async (req, res) => {
+    const { amount, paymentMethod, orderId } = req.body;
+    console.log(`Initiating payment: ${amount} BDT via ${paymentMethod} for order ${orderId}`);
+    // Here you would integrate with your specific payment provider's API (SSLCommerz, Surjopay, BKash, etc.)
+    // For now, we simulate success for demonstration purposes.
+    res.json({ success: true, transactionId: `TXN_${Date.now()}` });
   });
 
   // Vite middleware for development

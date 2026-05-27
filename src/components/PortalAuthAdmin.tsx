@@ -62,13 +62,8 @@ export default function PortalAuthAdmin({ initialTab = 'login' }: { initialTab?:
   
   // Dynamic admin lists
   const [allCitizens, setAllCitizens] = useState<any[]>([]);
+  const [editingCitizen, setEditingCitizen] = useState<any | null>(null);
   const [allOrders, setAllOrders] = useState<ShebaOrder[]>([]);
-  const [adminSearch, setAdminSearch] = useState('');
-  const [adminActiveSubTab, setAdminActiveSubTab] = useState<'users' | 'requests' | 'gateways' | 'control'>('requests');
-  const [sysConfig, setSysConfig] = useState<GlobalConfig>(DEFAULT_CONFIG);
-  
-  // Custom Citizen Form for Admin
-  const [showAddCitizenModal, setShowAddCitizenModal] = useState(false);
   const [adminNewCitizen, setAdminNewCitizen] = useState<any>({
     nidNo: '',
     pinNo: '',
@@ -85,8 +80,6 @@ export default function PortalAuthAdmin({ initialTab = 'login' }: { initialTab?:
     photoUrl: '',
     signatureText: 'Verified'
   });
-  
-  // Custom Service Order Form for Admin
   const [adminNewOrder, setAdminNewOrder] = useState<any>({
     nid: '',
     name: 'মোঃ তাওহিদুল ইসলাম',
@@ -96,25 +89,34 @@ export default function PortalAuthAdmin({ initialTab = 'login' }: { initialTab?:
     fees: '২৫০',
     trxId: 'BKX' + Math.floor(10000000 + Math.random() * 90000000).toString(36).toUpperCase()
   });
+  const [adminSearch, setAdminSearch] = useState('');
+  const [adminActiveSubTab, setAdminActiveSubTab] = useState<'users' | 'requests' | 'payments' | 'gateways' | 'control'>('requests');
+  const [sysConfig, setSysConfig] = useState<GlobalConfig>(DEFAULT_CONFIG);
   
-  // Editing state for admin
-  const [editingCitizen, setEditingCitizen] = useState<any | null>(null);
-  
-  // Load data on start
+  // Payment verification state
+  const [submittedPayments, setSubmittedPayments] = useState<any[]>([]);
+
   useEffect(() => {
-    // Check if user is logged in
-    const cached = localStorage.getItem('sheba_logged_in_user');
-    if (cached) {
-      try {
-        setCurrentUser(JSON.parse(cached));
-      } catch (e) {}
-    }
-    
-    // Load lists for Admin
-    setAllCitizens(getLocalNIDCards());
-    setAllOrders(getShebaOrders());
-    setSysConfig(getGlobalConfig());
+    // Other loads...
+    refreshAdminData();
+    // Load payments
+    fetchPayments();
   }, []);
+
+  const fetchPayments = async () => {
+    const res = await fetch('/api/get-payments');
+    const data = await res.json();
+    setSubmittedPayments(data);
+  };
+
+  const approvePayment = async (paymentId: string) => {
+    await fetch('/api/approve-payment', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ paymentId })
+    });
+    fetchPayments();
+  };
 
   const refreshAdminData = () => {
     setAllCitizens(getLocalNIDCards());
@@ -881,6 +883,12 @@ export default function PortalAuthAdmin({ initialTab = 'login' }: { initialTab?:
                   <Database className="w-3.5 h-3.5" /> নাগরিক আবেদনপত্র ও ট্র্যাকিং ট্রানজেকশন ({allOrders.length})
                 </button>
                 <button 
+                  onClick={() => setAdminActiveSubTab('payments')}
+                  className={`py-1.5 px-4 rounded-lg text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1 ${adminActiveSubTab === 'payments' ? 'bg-[#1e4620] text-white' : 'text-slate-650 hover:bg-slate-100'}`}
+                >
+                  <CheckSquare className="w-3.5 h-3.5" /> পেমেন্ট ভেরিফিকেশন ({submittedPayments.length})
+                </button>
+                <button 
                   onClick={() => setAdminActiveSubTab('users')}
                   className={`py-1.5 px-4 rounded-lg text-xs font-bold transition-all whitespace-nowrap flex items-center gap-1 ${adminActiveSubTab === 'users' ? 'bg-[#1e4620] text-white' : 'text-slate-650 hover:bg-slate-100'}`}
                 >
@@ -899,6 +907,42 @@ export default function PortalAuthAdmin({ initialTab = 'login' }: { initialTab?:
                   <Sliders className="w-3.5 h-3.5 animate-pulse" /> সিস্টেম কন্ট্রোল ও কমান্ড সেন্টার (Real Control)
                 </button>
               </div>
+
+              {/* SUB TABLE: PAYMENT VERIFICATION */}
+              {adminActiveSubTab === 'payments' && (
+                <div className="bg-white border p-5 rounded-xl space-y-4 shadow-sm">
+                  <h4 className="text-sm font-bold text-slate-800 flex items-center gap-1.5 border-b pb-2">
+                    <CheckSquare className="w-4 h-4 text-emerald-600" /> পেমেন্ট ভেরিফিকেশন প্যানেল
+                  </h4>
+                  {submittedPayments.length === 0 ? (
+                    <p className="text-slate-500 text-sm">কোনো পেমেন্ট জমা পড়েনি।</p>
+                  ) : (
+                    <div className="space-y-4">
+                      {submittedPayments.map(p => (
+                        <div key={p.id} className="border p-4 rounded-xl flex justify-between items-center text-xs">
+                          <div>
+                            <p><strong>মেথড:</strong> {p.paymentMethod}</p>
+                            <p><strong>নাম্বার:</strong> {p.senderNum}</p>
+                            <p><strong>TxnID:</strong> {p.txnId}</p>
+                            <p><strong>পরিমাণ:</strong> {p.amount} BDT</p>
+                            <p><strong>সময়:</strong> {new Date(p.timestamp).toLocaleString('bn-BD')}</p>
+                          </div>
+                          {p.status === 'pending' ? (
+                            <button
+                              onClick={() => approvePayment(p.id)}
+                              className="bg-emerald-600 text-white px-4 py-2 rounded-lg font-bold"
+                            >
+                              অনুমোদন
+                            </button>
+                          ) : (
+                            <span className="text-emerald-600 font-bold bg-emerald-50 px-3 py-1 rounded-full">অনুমোদিত</span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* SUB TABLE 1: APPLICANT TRANSACTIONS (NID, REPRINT, LAND TAX, REGISTRATION SLIPS ETC.) */}
               {adminActiveSubTab === 'requests' && (

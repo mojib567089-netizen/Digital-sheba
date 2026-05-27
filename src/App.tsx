@@ -11,15 +11,53 @@ import { NidSearch, NidOrder, NidCorrection, NidPassword, SignCopy } from './com
 import { SimCheck, NumberLocation, CallSmsList } from './components/TelcoServices';
 import { BirthReg, BMETServices, TinService, Biometrics, EPassportStatus, AgeCalculator, EduBoardResult } from './components/GovtServices';
 import { BkashNagadInfo, LandDevelopment } from './components/FinanceLandServices';
+import { PremiumAgentSection, AffiliateShopSection } from './components/BusinessFeatures';
+import { AuthGate } from './components/AuthGate';
+import { PaymentGateway } from './components/PaymentUI';
 import PortalAuthAdmin from './components/PortalAuthAdmin';
 
 export default function App() {
   const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
   const [portalTab, setPortalTab] = useState<'login' | 'register' | 'admin'>('login');
   const [searchQuery, setSearchQuery] = useState('');
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
+  const [pendingServiceId, setPendingServiceId] = useState<string | null>(null);
+  
+  const [paidServices, setPaidServices] = useState<string[]>([]);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [paymentServiceId, setPaymentServiceId] = useState<string | null>(null);
   
   // Synchronise global dynamic parameters (helpline support, tickers, etc.)
   const [config, setConfig] = useState<GlobalConfig>(getGlobalConfig());
+
+  const handleAuthenticated = () => {
+    setIsAuthenticated(true);
+    setShowAuthModal(false);
+    if (pendingServiceId) {
+      handleServiceClick(pendingServiceId);
+      setPendingServiceId(null);
+    }
+  };
+
+  const handleServiceClick = (id: string) => {
+    const service = servicesData.find(s => s.id === id);
+    if (!service) return;
+
+    if (!isAuthenticated) {
+      setPendingServiceId(id);
+      setShowAuthModal(true);
+      return;
+    }
+    
+    if (service.fee && service.fee > 0 && !paidServices.includes(id)) {
+      setPaymentServiceId(id);
+      setShowPaymentModal(true);
+      return;
+    }
+
+    setSelectedServiceId(id);
+  };
 
   useEffect(() => {
     const handleConfigChange = () => {
@@ -113,6 +151,8 @@ export default function App() {
       case 'epassport-status': return <EPassportStatus />;
       case 'age-calc': return <AgeCalculator />;
       case 'edu-board': return <EduBoardResult />;
+      case 'premium-agent': return <PremiumAgentSection />;
+      case 'affiliate-shop': return <AffiliateShopSection />;
       case 'portal-auth-admin': return <PortalAuthAdmin initialTab={portalTab} />;
       default: return null;
     }
@@ -136,7 +176,9 @@ export default function App() {
     { bg: 'bg-[#5d16bc]', border: 'border-3 border-black shadow-[#5d16bc]/25' }, // 14
     { bg: 'bg-[#009639]', border: 'border-3 border-black shadow-[#009639]/25' }, // 15
     { bg: 'bg-[#4f46e5]', border: 'border-3 border-black shadow-[#4f46e5]/25' }, // 16
-    { bg: 'bg-[#0284c7]', border: 'border-3 border-black shadow-[#0284c7]/25' }  // 17
+    { bg: 'bg-[#0284c7]', border: 'border-3 border-black shadow-[#0284c7]/25' }, // 17
+    { bg: 'bg-[#d97706]', border: 'border-3 border-black shadow-[#d97706]/25' }, // 18
+    { bg: 'bg-[#2563eb]', border: 'border-3 border-black shadow-[#2563eb]/25' }  // 19
   ];
 
   // Helper custom icon renderers to match the visual pop style of the image circles
@@ -626,6 +668,10 @@ export default function App() {
             <div className="text-[3px] font-bold text-sky-800 mt-0.5 font-mono">RESULT</div>
           </div>
         );
+      case 17: // Premium Agent Panel
+        return <div className="text-xl">⭐</div>;
+      case 18: // Shopping Shop
+        return <div className="text-xl">🛍️</div>;
       default:
         return null;
     }
@@ -637,7 +683,7 @@ export default function App() {
     [4, 5, 6, 7],     // Row 2: Portal Setup, Location, logs, Birth certificate
     [8, 9, 10, 11],   // Row 3: BMET, Tin, Signature Copy, Cash Charge
     [12, 13, 14, 15], // Row 4: Land Tax, Biometric Matches, ePassport, AgeCalc
-    [16]              // Row 5: Board Results Check
+    [16, 17, 18]      // Row 5: Board Results Check, Premium Agent, Shop
   ];
 
   return (
@@ -798,7 +844,7 @@ export default function App() {
                 return (
                   <div 
                     key={service.id}
-                    onClick={() => setSelectedServiceId(service.id)}
+                    onClick={() => handleServiceClick(service.id)}
                     className="p-5 bg-white border border-slate-200 rounded-2xl hover:border-[#009639] hover:shadow-xl transition-all duration-300 cursor-pointer text-left flex flex-col justify-between group h-44 hover:-translate-y-1"
                   >
                     <div>
@@ -962,7 +1008,7 @@ export default function App() {
                       return (
                         <div 
                           key={service.id}
-                          onClick={() => setSelectedServiceId(service.id)}
+                          onClick={() => handleServiceClick(service.id)}
                           className="flex flex-col items-center group cursor-pointer transition-all duration-300 select-none mx-auto w-44"
                         >
                           {/* Saturated pop-colored circular boundary bubble with thick outline border mimicking the original */}
@@ -993,7 +1039,7 @@ export default function App() {
                   return (
                     <div 
                       key={service.id}
-                      onClick={() => setSelectedServiceId(service.id)}
+                      onClick={() => handleServiceClick(service.id)}
                       className="flex flex-col items-center bg-white/70 backdrop-blur-xs hover:bg-white rounded-2xl p-3 border border-slate-100 shadow-sm transition-all text-center cursor-pointer select-none"
                     >
                       <div className={`w-20 h-20 rounded-full flex items-center justify-center shadow-md ${style.bg} border-4 border-white shadow-slate-300/30 mb-2.5`}>
@@ -1088,6 +1134,22 @@ export default function App() {
       </main>
 
       {/* FLOAT GLOBAL HELPLINE CHAT ASSISTANT PANEL */}
+      {showAuthModal && <AuthGate onAuthenticated={handleAuthenticated} />}
+      {showPaymentModal && paymentServiceId && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="max-w-sm w-full">
+            <PaymentGateway 
+              amount={servicesData.find(s => s.id === paymentServiceId)?.fee || 0} 
+              onSuccess={() => {
+                setPaidServices(prev => [...prev, paymentServiceId]);
+                handleServiceClick(paymentServiceId);
+                setShowPaymentModal(false);
+                setPaymentServiceId(null);
+              }}
+            />
+          </div>
+        </div>
+      )}
       {showGlobalChat && (
         <div className="fixed bottom-6 right-6 w-80 md:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 z-50 flex flex-col max-h-[460px] overflow-hidden">
           <div className="bg-[#009639] text-white p-3 flex justify-between items-center select-none">

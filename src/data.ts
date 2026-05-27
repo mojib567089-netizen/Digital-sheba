@@ -7,6 +7,7 @@ export interface ServiceItem {
   iconIndex: number;
   officialUrl?: string;
   officialPortalName?: string;
+  fee?: number; // Fee in BDT, 0 or undefined means free
 }
 
 export const servicesData: ServiceItem[] = [
@@ -18,7 +19,8 @@ export const servicesData: ServiceItem[] = [
     descriptionEnglish: "Search and recover NID using name, parents' details, and address with mock PDF generation.",
     iconIndex: 1,
     officialUrl: "https://services.nidw.gov.bd/nid-pub/",
-    officialPortalName: "স্মার্ট এনআইডি (services.nidw.gov.bd)"
+    officialPortalName: "স্মার্ট এনআইডি (services.nidw.gov.bd)",
+    fee: 50
   },
   {
     id: "nid-order",
@@ -28,7 +30,8 @@ export const servicesData: ServiceItem[] = [
     descriptionEnglish: "Apply for a duplicate NID reprint and obtain an instantly generated print slip.",
     iconIndex: 2,
     officialUrl: "https://services.nidw.gov.bd/nid-pub/",
-    officialPortalName: "স্মার্ট এনআইডি (services.nidw.gov.bd)"
+    officialPortalName: "স্মার্ট এনআইডি (services.nidw.gov.bd)",
+    fee: 100
   },
   {
     id: "sim-check",
@@ -37,6 +40,7 @@ export const servicesData: ServiceItem[] = [
     descriptionBengali: "এনআইডি দিয়ে কতটি সিম নিবন্ধিত তা পরীক্ষা করুন এবং মোবাইলের IMEI ভেরিফিকেশন করুন।",
     descriptionEnglish: "Check list of registered SIM cards against your NID card or verify mobile IMEI number.",
     iconIndex: 3,
+    fee: 20
   },
   {
     id: "nid-correction",
@@ -46,7 +50,8 @@ export const servicesData: ServiceItem[] = [
     descriptionEnglish: "Set up NID amendment details, check mandatory documents, and preview correction slip.",
     iconIndex: 4,
     officialUrl: "https://services.nidw.gov.bd/nid-pub/claim-account",
-    officialPortalName: "এনআইডি পোর্টাল (Claim Account)"
+    officialPortalName: "এনআইডি পোর্টাল (Claim Account)",
+    fee: 200
   },
   {
     id: "nid-password",
@@ -56,7 +61,8 @@ export const servicesData: ServiceItem[] = [
     descriptionEnglish: "Step-by-step face verification, barcode scan guide, and online NID password setup walkthrough.",
     iconIndex: 5,
     officialUrl: "https://services.nidw.gov.bd/nid-pub/register-account",
-    officialPortalName: "এনআইডি রেজিস্ট্রেশন"
+    officialPortalName: "এনআইডি রেজিস্ট্রেশন",
+    fee: 30
   },
   {
     id: "num-location",
@@ -65,6 +71,7 @@ export const servicesData: ServiceItem[] = [
     descriptionBengali: "যেকোনো মোবাইল নাম্বারের অপারেটর, ডিভিশন, সিগন্যাল কোয়ালিটি এবং মক ম্যাপ লোকেশন ডিটেকশন।",
     descriptionEnglish: "Identify mobile operators, lookup registration district, cellular signal, and render real-time interactive simulation map.",
     iconIndex: 6,
+    fee: 10
   },
   {
     id: "call-sms",
@@ -73,6 +80,7 @@ export const servicesData: ServiceItem[] = [
     descriptionBengali: "মোবাইলের কল হিস্ট্রি এবং এসএমএস ব্যাকআপ ফাইল আপলোড করে চমৎকার গ্রাফিক্যাল রিপোর্ট ও ড্যাশবোর্ড দেখুন।",
     descriptionEnglish: "Paste or generate Call & SMS logs to construct gorgeous graphical charts and interaction analytics.",
     iconIndex: 7,
+    fee: 50
   },
   {
     id: "birth-reg",
@@ -82,7 +90,8 @@ export const servicesData: ServiceItem[] = [
     descriptionEnglish: "Submit new birth registration query guidelines or track online certificate status with PDF view.",
     iconIndex: 8,
     officialUrl: "https://bdris.gov.bd/",
-    officialPortalName: "জন্ম নিবন্ধন (BDRIS)"
+    officialPortalName: "জন্ম নিবন্ধন (BDRIS)",
+    fee: 30
   },
   {
     id: "bmet-service",
@@ -92,7 +101,8 @@ export const servicesData: ServiceItem[] = [
     descriptionEnglish: "Expatriate database check: find candidate registration, PDT certification, or visa clearance status.",
     iconIndex: 9,
     officialUrl: "http://www.bmet.gov.bd/",
-    officialPortalName: "BMET পোর্টাল"
+    officialPortalName: "BMET পোর্টাল",
+    fee: 50
   },
   {
     id: "tin-service",
@@ -102,7 +112,8 @@ export const servicesData: ServiceItem[] = [
     descriptionEnglish: "Verify taxpayer identification details and download printable m-TIN certificate drafts.",
     iconIndex: 10,
     officialUrl: "https://secure.incometax.gov.bd/TINHome",
-    officialPortalName: "ই-টিন পোর্টাল (e-TIN)"
+    officialPortalName: "ই-টিন পোর্টাল (e-TIN)",
+    fee: 100
   },
   {
     id: "sign-copy",
@@ -111,6 +122,7 @@ export const servicesData: ServiceItem[] = [
     descriptionBengali: "নির্বাচন অফিস থেকে এনআইডির সাইন কপি (অফিসিয়াল সিগনেচার শিট) অর্ডারের নিখুঁত সাহায্যকারী রশিদ।",
     descriptionEnglish: "Simulate administrative request and print order slips for certified NID signature sheets.",
     iconIndex: 11,
+    fee: 80
   },
   {
     id: "bkash-nagad",
@@ -119,6 +131,7 @@ export const servicesData: ServiceItem[] = [
     descriptionBengali: "বিকাশ ও নগদের ক্যাশআউট চার্জ সরাসরি তুলনা করুন, লাভজনক রিটেইলার খুঁজুন এবং কোড সংকেত চেক করুন।",
     descriptionEnglish: "Instantly compare cash-out charges (App vs USSD), evaluate merchant cashbacks, and access USSD guides.",
     iconIndex: 12,
+    fee: 5
   },
   {
     id: "land-tax",
@@ -128,7 +141,8 @@ export const servicesData: ServiceItem[] = [
     descriptionEnglish: "Calculate land tax/rent bills by entering decimals or holding numbers, generating digital receipts.",
     iconIndex: 13,
     officialUrl: "https://ldtax.gov.bd/",
-    officialPortalName: "ভূমি উন্নয়ন কর (ldtax.gov.bd)"
+    officialPortalName: "ভূমি উন্নয়ন কর (ldtax.gov.bd)",
+    fee: 40
   },
   {
     id: "biometrics",
@@ -137,6 +151,7 @@ export const servicesData: ServiceItem[] = [
     descriptionBengali: "আঙুলের ছাপ ও সিম নিবন্ধনের বায়োমেট্রিক স্ট্যাটাস চেক গাইড এবং ভোটার কার্ডের ফিঙ্গারপ্রিন্ট ট্র্যাকার।",
     descriptionEnglish: "Step-by-step biometric validation guide, fingerprint match check, and sim fingerprint logs status.",
     iconIndex: 14,
+    fee: 60
   },
   {
     id: "epassport-status",
@@ -146,7 +161,8 @@ export const servicesData: ServiceItem[] = [
     descriptionEnglish: "Simulate e-Passport tracking status using online application ID (OID) or enrollment ID.",
     iconIndex: 15,
     officialUrl: "https://www.epassport.gov.bd/authorization/application-status",
-    officialPortalName: "ই-পাসপোর্ট पोर्टल"
+    officialPortalName: "ই-পাসপোর্ট पोर्टल",
+    fee: 50
   },
   {
     id: "age-calc",
@@ -155,6 +171,7 @@ export const servicesData: ServiceItem[] = [
     descriptionBengali: "সরকারি চাকরির আবেদন কিংবা অন্য কাজের জন্য সঠিক বয়স (দিন, মাস, বছর) নির্নয় করুন অতি সহজে।",
     descriptionEnglish: "Calculate precise age in years, months, and days for government job applications or documents.",
     iconIndex: 16,
+    fee: 10
   },
   {
     id: "edu-board",
@@ -164,7 +181,26 @@ export const servicesData: ServiceItem[] = [
     descriptionEnglish: "Check mock academic board results (SSC, HSC, JSC, PSC) with graded marksheets generated.",
     iconIndex: 17,
     officialUrl: "http://www.educationboardresults.gov.bd/",
-    officialPortalName: "Education Board Results"
+    officialPortalName: "Education Board Results",
+    fee: 20
+  },
+  {
+    id: "premium-agent",
+    titleBengali: "প্রিমিয়াম এজেন্ট প্যানেল",
+    titleEnglish: "Premium Agent Panel",
+    descriptionBengali: "আমাদের এজেন্টের সদস্য হয়ে বিশেষ টুলস এবং দ্রুত সার্ভিস সুবিধা গ্রহণ করুন।",
+    descriptionEnglish: "Join our premium agent network for special tools and expedited service access.",
+    iconIndex: 18,
+    fee: 0
+  },
+  {
+    id: "affiliate-shop",
+    titleBengali: "ডিজিটাল শপ",
+    titleEnglish: "Digital Essential Shop",
+    descriptionBengali: "আপনার কাজের প্রয়োজনীয় গ্যাজেট এবং ডিভাইসসমূহ সরাসরি এখানে পার্টনার লিংক থেকে কিনুন।",
+    descriptionEnglish: "Buy essential gadgets and devices through our partner links directly here.",
+    iconIndex: 19,
+    fee: 0
   }
 ];
 
